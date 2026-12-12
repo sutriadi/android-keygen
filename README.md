@@ -25,6 +25,10 @@ apksigner sign --ks key0.p12 --ks-key-alias key0 app-aligned.apk
 
 Di Gradle, set `storeType "pkcs12"` dengan `keyPassword` sama dengan `storePassword`.
 
+## GitHub Actions
+
+Setelah keystore dibuat, buka **Untuk GitHub Actions** untuk menyalin `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, dan contoh workflow. Simpan keempat nilai itu sebagai *Secrets*, bukan *Variables*.
+
 ## Keamanan
 
 Jangan pernah commit file `.p12`, `.pem` privat, atau password ke repo ini.

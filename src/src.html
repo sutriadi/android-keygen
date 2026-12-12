@@ -17,6 +17,10 @@ button:disabled{opacity:.6}
 pre{white-space:pre-wrap;word-break:break-all;border:1px solid #8886;border-radius:8px;padding:.7rem;font-size:.8rem}
 a.dl{display:block;text-align:center;margin-top:.6rem;padding:.6rem;border:1px solid var(--a);border-radius:8px;color:inherit}
 details{margin-top:.8rem}
+summary{cursor:pointer}
+textarea{width:100%;font:.8rem/1.4 monospace;padding:.6rem;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit;resize:vertical}
+h2{font-size:1.1rem;margin:1.2rem 0 .2rem}
+button.copy{margin-top:.3rem;background:transparent;color:inherit;border:1px solid var(--a)}
 .row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}.row input{width:auto}
 </style>
 </head>
@@ -41,6 +45,40 @@ details{margin-top:.8rem}
 <button id="go">Buat keystore</button>
 </form>
 <div id="out" aria-live="polite"></div>
+<script type="text/plain" id="yml">name: Build APK rilis
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APK (belum ditandatangani)
+        run: ./gradlew assembleRelease
+      - name: Tanda tangani APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.p12"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out app-release.apk aligned.apk
+          rm "$KS"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-release
+          path: app-release.apk
+</script>
 <script>/*FORGE*/</script>
 <script>
 /*CORE*/
@@ -52,6 +90,43 @@ function link(name, data, label) {
   a.className = 'dl'; a.download = name; a.textContent = label;
   a.href = URL.createObjectURL(new Blob([data], {type: 'application/octet-stream'}));
   urls.push(a.href); out.append(a);
+}
+async function salin(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement('textarea');
+    t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    if (!ok) { btn.textContent = 'Gagal menyalin'; return; }
+  }
+  const asal = btn.dataset.label; btn.textContent = 'Tersalin ✓';
+  setTimeout(() => btn.textContent = asal, 1500);
+}
+function el(tag, text, parent) {
+  const n = document.createElement(tag);
+  n.textContent = text; parent.append(n); return n;
+}
+function salinan(parent, nama, nilai, {rahasia = false, baris = 1} = {}) {
+  const label = el('label', nama, parent);
+  const box = document.createElement(baris > 1 ? 'textarea' : 'input');
+  if (baris > 1) box.rows = baris; else box.type = rahasia ? 'password' : 'text';
+  box.readOnly = true; box.value = nilai; label.append(box);
+  const b = el('button', 'Salin ' + nama, parent);
+  b.type = 'button'; b.className = 'copy'; b.dataset.label = b.textContent;
+  b.onclick = () => salin(nilai, b);
+}
+function githubActions(v, p12) {
+  let s = ''; for (const c of p12) s += String.fromCharCode(c);
+  const d = el('details', '', out);
+  el('summary', 'Untuk GitHub Actions (salin-tempel)', d);
+  el('p', 'Di repo Anda: Settings → Secrets and variables → Actions → tab Secrets → New repository secret. Pakai Secrets, jangan Variables, karena Variables tidak disamarkan.', d);
+  salinan(d, 'KEYSTORE_BASE64', btoa(s), {baris: 4});
+  salinan(d, 'KEYSTORE_PASSWORD', v.pass, {rahasia: true});
+  salinan(d, 'KEY_ALIAS', v.alias);
+  salinan(d, 'KEY_PASSWORD', v.pass, {rahasia: true});
+  el('h2', 'Contoh workflow', d);
+  el('p', 'Simpan sebagai .github/workflows/release.yml. Contoh ini untuk proyek Gradle dengan modul app tanpa signingConfig pada build release.', d);
+  salinan(d, 'release.yml', document.getElementById('yml').textContent, {baris: 12});
 }
 f.onsubmit = async e => {
   e.preventDefault();
@@ -74,6 +149,7 @@ f.onsubmit = async e => {
     pre.textContent = 'SHA-1:\n' + res.sha1 + '\n\nSHA-256:\n' + res.sha256 +
       '\n\nTanda tangani APK:\napksigner sign --ks ' + base + '.p12 --ks-key-alias "' + v.alias + '" app-aligned.apk';
     out.append(pre);
+    githubActions(v, res.p12);
   } catch (err) { out.textContent = 'Gagal: ' + err.message; }
   go.disabled = false; go.textContent = 'Buat keystore';
 };
