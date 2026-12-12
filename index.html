@@ -27,6 +27,9 @@ a.dl{display:block;text-align:center;margin-top:.6rem;padding:.6rem;border:1px s
 details{margin-top:.8rem}
 summary{cursor:pointer;color:var(--aksen)}
 .row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}.row input{width:auto;accent-color:var(--aksen)}
+[role=tablist]{display:flex;gap:.4rem;margin-top:1.2rem;border-bottom:2px solid var(--permukaan)}
+[role=tab]{margin:0;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--teks)}
+[role=tab][aria-selected=true]{background:var(--aksen);color:var(--latar)}
 </style>
 </head>
 <body>
@@ -52,7 +55,7 @@ summary{cursor:pointer;color:var(--aksen)}
 <button id="go">Buat keystore</button>
 </form>
 <div id="out" aria-live="polite"></div>
-<p id="versi"><small>Versi c964c6d6</small></p>
+<p id="versi"><small>Versi 4710e2ec</small></p>
 <script type="text/plain" id="yml">name: Build APK rilis
 on: workflow_dispatch
 
@@ -154,11 +157,11 @@ document.getElementById('acak').onclick = () => {
 };
 salinpw.onclick = () => salin(f.pass.value, salinpw);
 let urls = [];
-function link(name, data, label) {
+function link(parent, name, data, label) {
   const a = document.createElement('a');
   a.className = 'dl'; a.download = name; a.textContent = label;
   a.href = URL.createObjectURL(new Blob([data], {type: 'application/octet-stream'}));
-  urls.push(a.href); out.append(a);
+  urls.push(a.href); parent.append(a);
 }
 async function salin(text, btn) {
   try { await navigator.clipboard.writeText(text); }
@@ -184,10 +187,28 @@ function salinan(parent, nama, nilai, {rahasia = false, baris = 1} = {}) {
   b.type = 'button'; b.className = 'copy'; b.dataset.label = b.textContent;
   b.onclick = () => salin(nilai, b);
 }
-function githubActions(v, p12) {
+function buatTab(judul) {
+  const bar = el('div', '', out); bar.setAttribute('role', 'tablist');
+  const tab = judul.map((nama, i) => {
+    const b = el('button', nama, bar);
+    b.type = 'button'; b.id = 'tab' + i; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', 'panel' + i);
+    return b;
+  });
+  const panel = judul.map((_, i) => {
+    const d = el('div', '', out);
+    d.id = 'panel' + i; d.setAttribute('role', 'tabpanel'); d.setAttribute('aria-labelledby', 'tab' + i);
+    return d;
+  });
+  const pilih = n => tab.forEach((b, i) => {
+    b.setAttribute('aria-selected', i === n); panel[i].hidden = i !== n;
+  });
+  tab.forEach((b, i) => b.onclick = () => pilih(i));
+  pilih(0);
+  return panel;
+}
+function githubActions(d, v, p12) {
   let s = ''; for (const c of p12) s += String.fromCharCode(c);
-  const d = el('details', '', out);
-  el('summary', 'Untuk GitHub Actions (salin-tempel)', d);
   el('p', 'Di repo Anda: Settings → Secrets and variables → Actions → tab Secrets → New repository secret. Pakai Secrets, jangan Variables, karena Variables tidak disamarkan.', d);
   salinan(d, 'KEYSTORE_BASE64', btoa(s), {baris: 4});
   salinan(d, 'KEYSTORE_PASSWORD', v.pass, {rahasia: true});
@@ -198,7 +219,7 @@ function githubActions(v, p12) {
   salinan(d, 'release.yml', document.getElementById('yml').textContent, {baris: 12});
 }
 // Cek versi terbaru agar halaman lama di cache terganti tanpa hard refresh
-const VERSI = 'c964c6d6';
+const VERSI = '4710e2ec';
 let dipakai = false;
 ['input', 'click', 'submit'].forEach(t => f.addEventListener(t, () => dipakai = true));
 async function cekVersi() {
@@ -229,17 +250,14 @@ f.onsubmit = async e => {
   try {
     await new Promise(r => setTimeout(r, 50));
     const res = await buat(v);
-    const p = document.createElement('p');
-    p.textContent = 'Selesai. Unduh dan cadangkan file .p12 beserta passwordnya.';
-    out.append(p);
+    const [hasil, gha] = buatTab(['Hasil', 'GitHub Actions']);
+    el('p', 'Selesai. Unduh dan cadangkan file .p12 beserta passwordnya.', hasil);
     const base = v.alias.replace(/[^\w.-]/g, '_');
-    link(base + '.p12', res.p12, 'Unduh keystore (.p12)');
-    link(base + '.pem', res.certPem, 'Unduh sertifikat publik (.pem)');
-    const pre = document.createElement('pre');
-    pre.textContent = 'SHA-1:\n' + res.sha1 + '\n\nSHA-256:\n' + res.sha256 +
-      '\n\nTanda tangani APK:\napksigner sign --ks ' + base + '.p12 --ks-key-alias "' + v.alias + '" app-aligned.apk';
-    out.append(pre);
-    githubActions(v, res.p12);
+    link(hasil, base + '.p12', res.p12, 'Unduh keystore (.p12)');
+    link(hasil, base + '.pem', res.certPem, 'Unduh sertifikat publik (.pem)');
+    el('pre', 'SHA-1:\n' + res.sha1 + '\n\nSHA-256:\n' + res.sha256 +
+      '\n\nTanda tangani APK:\napksigner sign --ks ' + base + '.p12 --ks-key-alias "' + v.alias + '" app-aligned.apk', hasil);
+    githubActions(gha, v, res.p12);
   } catch (err) { out.textContent = 'Gagal: ' + err.message; }
   go.disabled = false; go.textContent = 'Buat keystore';
 };

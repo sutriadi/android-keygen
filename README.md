@@ -27,7 +27,7 @@ Di Gradle, set `storeType "pkcs12"` dengan `keyPassword` sama dengan `storePassw
 
 ## GitHub Actions
 
-Setelah keystore dibuat, buka **Untuk GitHub Actions** untuk menyalin `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, dan contoh workflow. Simpan keempat nilai itu sebagai *Secrets*, bukan *Variables*.
+Setelah keystore dibuat, buka tab **GitHub Actions** untuk menyalin `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, dan contoh workflow. Simpan keempat nilai itu sebagai *Secrets*, bukan *Variables*.
 
 ## Membangun ulang
 
