@@ -6,7 +6,7 @@ Aplikasinya ada di branch [`keygen`](../../tree/keygen).
 
 ## Cara pakai
 
-1. Unduh `keystore-maker.html` dari branch `keygen`.
+1. Unduh `index.html` dari branch `keygen`.
 2. Buka di Chrome atau browser modern lain.
 3. Isi alias, password, dan nama, lalu tekan **Buat keystore**.
 4. Unduh file `.p12` dan cadangkan bersama passwordnya.
