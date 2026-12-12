@@ -47,6 +47,7 @@ button.copy{margin-top:.3rem;background:transparent;color:inherit;border:1px sol
 <button id="go">Buat keystore</button>
 </form>
 <div id="out" aria-live="polite"></div>
+<p id="versi"><small>Versi __VERSI__</small></p>
 <script type="text/plain" id="yml">name: Build APK rilis
 on: workflow_dispatch
 
@@ -148,6 +149,27 @@ function githubActions(v, p12) {
   el('p', 'Simpan sebagai .github/workflows/release.yml. Contoh ini untuk proyek Gradle dengan modul app tanpa signingConfig pada build release.', d);
   salinan(d, 'release.yml', document.getElementById('yml').textContent, {baris: 12});
 }
+// Cek versi terbaru agar halaman lama di cache terganti tanpa hard refresh
+const VERSI = '__VERSI__';
+let dipakai = false;
+['input', 'click', 'submit'].forEach(t => f.addEventListener(t, () => dipakai = true));
+async function cekVersi() {
+  if (!location.protocol.startsWith('http')) return; // file lokal: tidak perlu
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return;
+    const {v} = await r.json();
+    const url = new URL(location.href);
+    if (!v || v === VERSI || url.searchParams.get('v') === v) return;
+    url.searchParams.set('v', v);
+    if (!dipakai) { location.replace(url); return; }
+    // sudah mulai diisi: jangan muat ulang sendiri agar isian tidak hilang
+    const a = document.createElement('a');
+    a.href = url; a.className = 'dl'; a.textContent = 'Ada versi baru, ketuk untuk memuat';
+    document.getElementById('versi').append(a);
+  } catch {} // offline: tetap pakai versi ini
+}
+cekVersi();
 f.onsubmit = async e => {
   e.preventDefault();
   urls.forEach(URL.revokeObjectURL); urls = []; out.textContent = '';

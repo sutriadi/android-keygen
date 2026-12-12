@@ -29,6 +29,10 @@ Di Gradle, set `storeType "pkcs12"` dengan `keyPassword` sama dengan `storePassw
 
 Setelah keystore dibuat, buka **Untuk GitHub Actions** untuk menyalin `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, dan contoh workflow. Simpan keempat nilai itu sebagai *Secrets*, bukan *Variables*.
 
+## Membangun ulang
+
+Setelah mengubah `src/`, jalankan `npm ci && npm run build`, lalu commit `index.html` dan `version.json` bersamaan. Nomor versi dibuat otomatis dari isi halaman. Jika kelak ada aset terpisah, panggil dengan `?v=<versi>`.
+
 ## Keamanan
 
 Jangan pernah commit file `.p12`, `.pem` privat, atau password ke repo ini.
