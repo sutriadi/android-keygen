@@ -54,7 +54,8 @@ summary{cursor:pointer;color:var(--aksen)}
 <button id="go">Buat keystore</button>
 </form>
 <div id="out" aria-live="polite"></div>
-<p id="versi"><small>Versi d412c52b</small></p>
+<footer><p>Dibuat oleh <a href="https://sutriadi.com" target="_blank" rel="noopener">sutriadi.com</a></p></footer>
+<p id="versi"><small>Versi 43e45d44</small></p>
 <script type="text/plain" id="yml">name: Build APK rilis
 on: workflow_dispatch
 
@@ -217,7 +218,7 @@ function githubActions(d, v, p12) {
   salinan(d, 'release.yml', document.getElementById('yml').textContent, {baris: 12});
 }
 // Cek versi terbaru agar halaman lama di cache terganti tanpa hard refresh
-const VERSI = 'd412c52b';
+const VERSI = '43e45d44';
 let dipakai = false;
 ['input', 'click', 'submit'].forEach(t => f.addEventListener(t, () => dipakai = true));
 async function cekVersi() {
