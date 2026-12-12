@@ -3,25 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#202734">
 <title>Pembuat Keystore Android</title>
 <style>
-:root{color-scheme:light dark;--a:#1f7a4d}
+/* palet: https://colorhunt.co/palette/20273436415ab7d894e0f8c7 */
+:root{color-scheme:dark;--latar:#202734;--permukaan:#36415a;--aksen:#b7d894;--teks:#e0f8c7}
 *{box-sizing:border-box}
-body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem}
-h1{font-size:1.35rem;margin:.2rem 0}
+html{background:var(--latar)}
+body{font:16px/1.5 system-ui,sans-serif;color:var(--teks);max-width:34rem;margin:0 auto;padding:1rem}
+h1{font-size:1.35rem;margin:.2rem 0;color:var(--aksen)}
+h2{font-size:1.1rem;margin:1.2rem 0 .2rem;color:var(--aksen)}
 label{display:block;margin-top:.7rem;font-size:.9rem}
-input,select,button{width:100%;font:inherit;padding:.6rem;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit}
-select option{background:Canvas;color:CanvasText}
-button{margin-top:1rem;background:var(--a);color:#fff;border:0;font-weight:600}
+input,select,button,textarea{width:100%;font:inherit;padding:.6rem;border:1px solid transparent;border-radius:8px;background:var(--permukaan);color:var(--teks)}
+textarea{font:.8rem/1.4 monospace;resize:vertical}
+input::placeholder{color:var(--teks);opacity:.55}
+:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+button{margin-top:1rem;background:var(--aksen);color:var(--latar);font-weight:600;cursor:pointer}
 button:disabled{opacity:.6}
-pre{white-space:pre-wrap;word-break:break-all;border:1px solid #8886;border-radius:8px;padding:.7rem;font-size:.8rem}
-a.dl{display:block;text-align:center;margin-top:.6rem;padding:.6rem;border:1px solid var(--a);border-radius:8px;color:inherit}
+button.copy{margin-top:.4rem;background:transparent;color:var(--aksen);border-color:var(--aksen)}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--permukaan);border-radius:8px;padding:.7rem;font-size:.8rem}
+a{color:var(--aksen)}
+a.dl{display:block;text-align:center;margin-top:.6rem;padding:.6rem;border:1px solid var(--aksen);border-radius:8px}
 details{margin-top:.8rem}
-summary{cursor:pointer}
-textarea{width:100%;font:.8rem/1.4 monospace;padding:.6rem;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit;resize:vertical}
-h2{font-size:1.1rem;margin:1.2rem 0 .2rem}
-button.copy{margin-top:.3rem;background:transparent;color:inherit;border:1px solid var(--a)}
-.row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}.row input{width:auto}
+summary{cursor:pointer;color:var(--aksen)}
+.row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}.row input{width:auto;accent-color:var(--aksen)}
 </style>
 </head>
 <body>
@@ -47,7 +52,7 @@ button.copy{margin-top:.3rem;background:transparent;color:inherit;border:1px sol
 <button id="go">Buat keystore</button>
 </form>
 <div id="out" aria-live="polite"></div>
-<p id="versi"><small>Versi 1ea57b09</small></p>
+<p id="versi"><small>Versi c964c6d6</small></p>
 <script type="text/plain" id="yml">name: Build APK rilis
 on: workflow_dispatch
 
@@ -193,7 +198,7 @@ function githubActions(v, p12) {
   salinan(d, 'release.yml', document.getElementById('yml').textContent, {baris: 12});
 }
 // Cek versi terbaru agar halaman lama di cache terganti tanpa hard refresh
-const VERSI = '1ea57b09';
+const VERSI = 'c964c6d6';
 let dipakai = false;
 ['input', 'click', 'submit'].forEach(t => f.addEventListener(t, () => dipakai = true));
 async function cekVersi() {
