@@ -31,6 +31,8 @@ button.copy{margin-top:.3rem;background:transparent;color:inherit;border:1px sol
 <label>Alias<input name="alias" value="key0" required></label>
 <label>Password (min. 6 karakter)<input name="pass" type="password" minlength="6" required></label>
 <label>Ulangi password<input name="pass2" type="password" required></label>
+<button type="button" class="copy" id="acak">Buat password acak</button>
+<button type="button" class="copy" id="salinpw" data-label="Salin password" hidden>Salin password</button>
 <div class="row"><input type="checkbox" id="show"><span>Tampilkan password</span></div>
 <label>Nama Anda / organisasi (CN)<input name="CN" required></label>
 <details><summary>Data tambahan (opsional)</summary>
@@ -126,7 +128,25 @@ async function buat(v) {
 }
 
 const f = document.getElementById('f'), out = document.getElementById('out'), go = document.getElementById('go');
-document.getElementById('show').onchange = e => f.pass.type = f.pass2.type = e.target.checked ? 'text' : 'password';
+const show = document.getElementById('show'), salinpw = document.getElementById('salinpw');
+show.onchange = () => f.pass.type = f.pass2.type = show.checked ? 'text' : 'password';
+function passwordAcak(panjang = 24) {
+  // tanpa karakter yang mirip (0 O 1 l I) dan tanpa simbol, aman untuk shell dan Gradle
+  const huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const batas = 256 - 256 % huruf.length;
+  let hasil = '';
+  while (hasil.length < panjang) {
+    const [b] = crypto.getRandomValues(new Uint8Array(1));
+    if (b < batas) hasil += huruf[b % huruf.length];
+  }
+  return hasil;
+}
+document.getElementById('acak').onclick = () => {
+  f.pass.value = f.pass2.value = passwordAcak();
+  show.checked = true; show.onchange();
+  salinpw.hidden = false;
+};
+salinpw.onclick = () => salin(f.pass.value, salinpw);
 let urls = [];
 function link(name, data, label) {
   const a = document.createElement('a');
