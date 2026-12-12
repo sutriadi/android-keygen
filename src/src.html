@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pembuat Keystore Android</title>
+<style>
+:root{color-scheme:light dark;--a:#1f7a4d}
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem}
+h1{font-size:1.35rem;margin:.2rem 0}
+label{display:block;margin-top:.7rem;font-size:.9rem}
+input,select,button{width:100%;font:inherit;padding:.6rem;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit}
+select option{background:Canvas;color:CanvasText}
+button{margin-top:1rem;background:var(--a);color:#fff;border:0;font-weight:600}
+button:disabled{opacity:.6}
+pre{white-space:pre-wrap;word-break:break-all;border:1px solid #8886;border-radius:8px;padding:.7rem;font-size:.8rem}
+a.dl{display:block;text-align:center;margin-top:.6rem;padding:.6rem;border:1px solid var(--a);border-radius:8px;color:inherit}
+details{margin-top:.8rem}
+.row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}.row input{width:auto}
+</style>
+</head>
+<body>
+<h1>Pembuat Keystore Android</h1>
+<p>Semua diproses di perangkat ini, tanpa koneksi internet.</p>
+<form id="f" autocomplete="off">
+<label>Alias<input name="alias" value="key0" required></label>
+<label>Password (min. 6 karakter)<input name="pass" type="password" minlength="6" required></label>
+<label>Ulangi password<input name="pass2" type="password" required></label>
+<div class="row"><input type="checkbox" id="show"><span>Tampilkan password</span></div>
+<label>Nama Anda / organisasi (CN)<input name="CN" required></label>
+<details><summary>Data tambahan (opsional)</summary>
+<label>Unit (OU)<input name="OU"></label>
+<label>Organisasi (O)<input name="O"></label>
+<label>Kota (L)<input name="L"></label>
+<label>Provinsi (ST)<input name="ST"></label>
+<label>Kode negara (C)<input name="C" maxlength="2" placeholder="ID"></label>
+</details>
+<label>Ukuran RSA<select name="bits"><option>2048</option><option>4096</option></select></label>
+<label>Masa berlaku (tahun)<input name="years" type="number" value="30" min="25" max="100" required></label>
+<button id="go">Buat keystore</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<script>/*FORGE*/</script>
+<script>
+/*CORE*/
+const f = document.getElementById('f'), out = document.getElementById('out'), go = document.getElementById('go');
+document.getElementById('show').onchange = e => f.pass.type = f.pass2.type = e.target.checked ? 'text' : 'password';
+let urls = [];
+function link(name, data, label) {
+  const a = document.createElement('a');
+  a.className = 'dl'; a.download = name; a.textContent = label;
+  a.href = URL.createObjectURL(new Blob([data], {type: 'application/octet-stream'}));
+  urls.push(a.href); out.append(a);
+}
+f.onsubmit = async e => {
+  e.preventDefault();
+  urls.forEach(URL.revokeObjectURL); urls = []; out.textContent = '';
+  const v = Object.fromEntries(new FormData(f));
+  if (v.pass !== v.pass2) { out.textContent = 'Password tidak sama.'; return; }
+  if (!/^[\x20-\x7e]+$/.test(v.pass)) { out.textContent = 'Gunakan huruf, angka, dan simbol biasa (ASCII) untuk password.'; return; }
+  if (v.C && !/^[A-Za-z]{2}$/.test(v.C)) { out.textContent = 'Kode negara harus 2 huruf, misalnya ID.'; return; }
+  go.disabled = true; go.textContent = 'Membuat key…';
+  try {
+    await new Promise(r => setTimeout(r, 50));
+    const res = await buat(v);
+    const p = document.createElement('p');
+    p.textContent = 'Selesai. Unduh dan cadangkan file .p12 beserta passwordnya.';
+    out.append(p);
+    const base = v.alias.replace(/[^\w.-]/g, '_');
+    link(base + '.p12', res.p12, 'Unduh keystore (.p12)');
+    link(base + '.pem', res.certPem, 'Unduh sertifikat publik (.pem)');
+    const pre = document.createElement('pre');
+    pre.textContent = 'SHA-1:\n' + res.sha1 + '\n\nSHA-256:\n' + res.sha256 +
+      '\n\nTanda tangani APK:\napksigner sign --ks ' + base + '.p12 --ks-key-alias "' + v.alias + '" app-aligned.apk';
+    out.append(pre);
+  } catch (err) { out.textContent = 'Gagal: ' + err.message; }
+  go.disabled = false; go.textContent = 'Buat keystore';
+};
+</script>
+</body>
+</html>

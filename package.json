@@ -1,0 +1,6 @@
+{
+  "name": "android-keygen",
+  "private": true,
+  "scripts": { "build": "python3 build.py" },
+  "dependencies": { "node-forge": "1.4.4" }
+}
